@@ -1,0 +1,1031 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Бот помощи в отношениях</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;700&family=Mulish:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0e0e12;
+    --surface: #18181f;
+    --surface2: #22222d;
+    --border: #2e2e3d;
+    --accent: #c8955a;
+    --accent2: #e8b87a;
+    --text: #e8e6e0;
+    --text-muted: #8a8899;
+    --danger: #c85a5a;
+    --bot-bubble: #1e1e2a;
+    --user-bubble: #2a2018;
+    --radius: 18px;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Mulish', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .phone-frame {
+    width: 390px;
+    height: 820px;
+    background: var(--surface);
+    border-radius: 40px;
+    border: 2px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: 0 40px 100px rgba(0,0,0,0.7), 0 0 0 1px rgba(255,255,255,0.04);
+    position: relative;
+  }
+
+  .header {
+    padding: 20px 24px 16px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    flex-shrink: 0;
+  }
+
+  .avatar {
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    background: linear-gradient(135deg, var(--accent), #8b5a2b);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    flex-shrink: 0;
+  }
+
+  .header-info h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 16px;
+    font-weight: 700;
+    color: var(--text);
+    letter-spacing: 0.01em;
+  }
+
+  .header-info p {
+    font-size: 11px;
+    color: var(--accent);
+    font-weight: 500;
+    margin-top: 1px;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .online-dot {
+    width: 7px; height: 7px;
+    background: #5cb85c;
+    border-radius: 50%;
+    display: inline-block;
+  }
+
+  .messages {
+    flex: 1;
+    overflow-y: auto;
+    padding: 20px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    scroll-behavior: smooth;
+  }
+
+  .messages::-webkit-scrollbar { width: 3px; }
+  .messages::-webkit-scrollbar-track { background: transparent; }
+  .messages::-webkit-scrollbar-thumb { background: var(--border); border-radius: 10px; }
+
+  .bubble {
+    max-width: 88%;
+    padding: 12px 16px;
+    border-radius: var(--radius);
+    font-size: 14px;
+    line-height: 1.6;
+    animation: bubbleIn 0.3s ease;
+    word-break: break-word;
+  }
+
+  @keyframes bubbleIn {
+    from { opacity: 0; transform: translateY(8px) scale(0.97); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
+  }
+
+  .bubble.bot {
+    background: var(--bot-bubble);
+    border: 1px solid var(--border);
+    border-bottom-left-radius: 4px;
+    align-self: flex-start;
+  }
+
+  .bubble.user {
+    background: var(--user-bubble);
+    border: 1px solid rgba(200,149,90,0.25);
+    border-bottom-right-radius: 4px;
+    align-self: flex-end;
+    color: var(--accent2);
+    font-weight: 500;
+  }
+
+  .bubble-meta {
+    font-size: 10px;
+    color: var(--text-muted);
+    margin-top: 4px;
+    align-self: flex-start;
+  }
+
+  .bubble-meta.right { align-self: flex-end; }
+
+  .choices {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 4px 16px 8px;
+    animation: bubbleIn 0.3s ease 0.1s both;
+  }
+
+  .choice-btn {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 10px 14px;
+    border-radius: 12px;
+    font-family: 'Mulish', sans-serif;
+    font-size: 13px;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.2s;
+    line-height: 1.4;
+  }
+
+  .choice-btn:hover {
+    border-color: var(--accent);
+    background: rgba(200,149,90,0.08);
+    color: var(--accent2);
+    transform: translateX(3px);
+  }
+
+  .choice-btn.escape {
+    border-color: rgba(200,90,90,0.4);
+    color: var(--danger);
+    font-size: 12px;
+  }
+
+  .choice-btn.escape:hover {
+    background: rgba(200,90,90,0.1);
+    border-color: var(--danger);
+    transform: translateX(3px);
+  }
+
+  .choice-btn.primary {
+    background: linear-gradient(135deg, rgba(200,149,90,0.15), rgba(200,149,90,0.05));
+    border-color: rgba(200,149,90,0.5);
+    color: var(--accent2);
+    font-weight: 600;
+  }
+
+  .solution-box {
+    background: linear-gradient(135deg, rgba(200,149,90,0.07), rgba(200,149,90,0.02));
+    border: 1px solid rgba(200,149,90,0.3);
+    border-radius: var(--radius);
+    padding: 16px;
+    font-size: 13.5px;
+    line-height: 1.7;
+    animation: bubbleIn 0.3s ease;
+    max-width: 88%;
+    align-self: flex-start;
+  }
+
+  .solution-box h3 {
+    font-family: 'Playfair Display', serif;
+    font-size: 14px;
+    color: var(--accent);
+    margin-bottom: 10px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+
+  .solution-box ul {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .solution-box ul li::before {
+    content: "→";
+    color: var(--accent);
+    margin-right: 8px;
+    font-weight: bold;
+  }
+
+  .typing {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 12px 16px;
+    background: var(--bot-bubble);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    border-bottom-left-radius: 4px;
+    align-self: flex-start;
+    animation: bubbleIn 0.2s ease;
+  }
+
+  .typing span {
+    width: 7px; height: 7px;
+    background: var(--text-muted);
+    border-radius: 50%;
+    animation: bounce 1.2s infinite;
+  }
+
+  .typing span:nth-child(2) { animation-delay: 0.2s; }
+  .typing span:nth-child(3) { animation-delay: 0.4s; }
+
+  @keyframes bounce {
+    0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
+    30% { transform: translateY(-5px); opacity: 1; }
+  }
+
+  .session-card {
+    background: linear-gradient(135deg, rgba(200,90,90,0.1), rgba(200,90,90,0.03));
+    border: 1px solid rgba(200,90,90,0.35);
+    border-radius: var(--radius);
+    padding: 18px;
+    align-self: flex-start;
+    max-width: 88%;
+    animation: bubbleIn 0.3s ease;
+  }
+
+  .session-card h3 {
+    font-family: 'Playfair Display', serif;
+    font-size: 15px;
+    color: #e07070;
+    margin-bottom: 10px;
+  }
+
+  .session-card p {
+    font-size: 13px;
+    color: var(--text-muted);
+    line-height: 1.6;
+    margin-bottom: 14px;
+  }
+
+  .phone-link {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--danger);
+    color: white;
+    padding: 12px 18px;
+    border-radius: 12px;
+    text-decoration: none;
+    font-weight: 700;
+    font-size: 14px;
+    transition: all 0.2s;
+    width: fit-content;
+  }
+
+  .phone-link:hover {
+    background: #e06060;
+    transform: scale(1.02);
+  }
+
+  .restart-btn {
+    align-self: center;
+    margin-top: 8px;
+    background: none;
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+    padding: 8px 20px;
+    border-radius: 20px;
+    font-family: 'Mulish', sans-serif;
+    font-size: 12px;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+
+  .restart-btn:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .divider {
+    text-align: center;
+    font-size: 11px;
+    color: var(--text-muted);
+    padding: 4px 0;
+    letter-spacing: 0.05em;
+  }
+
+  @media (max-width: 420px) {
+    .phone-frame { width: 100vw; height: 100vh; border-radius: 0; border: none; }
+    body { padding: 0; }
+  }
+</style>
+</head>
+<body>
+
+<div class="phone-frame">
+  <div class="header">
+    <div class="avatar">🧭</div>
+    <div class="header-info">
+      <h1>Помощь в отношениях</h1>
+      <p><span class="online-dot"></span> онлайн · отвечает сразу</p>
+    </div>
+  </div>
+  <div class="messages" id="messages"></div>
+</div>
+
+<script>
+const PHONE = "+79616411115";
+
+// ─── FLOW DATA ────────────────────────────────────────────────────────────────
+
+const mainTopics = [
+  { id: "breakup",   emoji: "💔", text: "Она бросила меня / хочет расстаться" },
+  { id: "cheating",  emoji: "🔥", text: "Измена — она изменила или я подозреваю" },
+  { id: "coldness",  emoji: "🧊", text: "Она стала холодной и отдалилась" },
+  { id: "conflict",  emoji: "⚡", text: "Постоянные ссоры и непонимание" },
+  { id: "ex",        emoji: "🔄", text: "Хочу вернуть бывшую" },
+  { id: "noattract", emoji: "📉", text: "Она потеряла ко мне интерес / нет секса" },
+  { id: "jealousy",  emoji: "😤", text: "Сильная ревность — моя или её" },
+  { id: "control",   emoji: "🔒", text: "Она контролирует меня / или наоборот" },
+  { id: "decision",  emoji: "⚖️",  text: "Не знаю — оставаться или уходить" },
+];
+
+const clarify = {
+  breakup: {
+    question: "Как давно это произошло и что предшествовало?",
+    options: [
+      { id: "bp_recent",  text: "Только что — я в шоке, не понимаю за что" },
+      { id: "bp_build",   text: "Долго назревало, были ссоры и отдаление" },
+      { id: "bp_silent",  text: "Она просто замолчала и перестала общаться" },
+      { id: "bp_mutual",  text: "Мы оба чувствовали что-то не так, но молчали" },
+    ]
+  },
+  cheating: {
+    question: "Что именно сейчас происходит?",
+    options: [
+      { id: "ch_suspect", text: "Я подозреваю, но точно не знаю" },
+      { id: "ch_found",   text: "Нашёл доказательства, но она отрицает" },
+      { id: "ch_admit",   text: "Она призналась — не знаю как жить дальше" },
+      { id: "ch_past",    text: "Это было в прошлом, но я не могу отпустить" },
+    ]
+  },
+  coldness: {
+    question: "Как это проявляется?",
+    options: [
+      { id: "co_nocontact", text: "Меньше пишет, не хочет видеться" },
+      { id: "co_distant",   text: "Физически рядом, но как чужая" },
+      { id: "co_work",      text: "Говорит «устала», «стресс», «не до этого»" },
+      { id: "co_changed",   text: "Резко изменилась после какого-то события" },
+    ]
+  },
+  conflict: {
+    question: "Из-за чего чаще всего конфликтуете?",
+    options: [
+      { id: "cf_money",   text: "Деньги, быт, планы на жизнь" },
+      { id: "cf_trust",   text: "Доверие, прошлое, обиды" },
+      { id: "cf_care",    text: "Недостаток внимания и заботы" },
+      { id: "cf_control", text: "Один давит на другого, скандалы" },
+    ]
+  },
+  ex: {
+    question: "Почему вы расстались и как давно?",
+    options: [
+      { id: "ex_myerror",  text: "Я облажался — она ушла из-за меня" },
+      { id: "ex_drifted",  text: "Разошлись мирно, но я скучаю" },
+      { id: "ex_somenew",  text: "У неё кто-то новый, но я не сдаюсь" },
+      { id: "ex_long",     text: "Прошло больше года, не могу отпустить" },
+    ]
+  },
+  noattract: {
+    question: "Как это выражается в ваших отношениях?",
+    options: [
+      { id: "na_nosex",   text: "Секса нет месяцами, она отказывает" },
+      { id: "na_boring",  text: "Всё стало рутиной, нет искры" },
+      { id: "na_friend",  text: "Мы как друзья или соседи, а не пара" },
+      { id: "na_looks",   text: "Она говорит что я изменился внешне или характером" },
+    ]
+  },
+  jealousy: {
+    question: "Что происходит с ревностью?",
+    options: [
+      { id: "jl_mine",    text: "Я жутко ревную, проверяю телефон, слежу" },
+      { id: "jl_hers",    text: "Она ревнует меня — скандалы, запреты" },
+      { id: "jl_past",    text: "Ревность к прошлому — её или моему" },
+      { id: "jl_mutual",  text: "Оба ревнуем, это разрушает нас" },
+    ]
+  },
+  control: {
+    question: "Опиши ситуацию подробнее:",
+    options: [
+      { id: "ct_she",     text: "Она контролирует всё — куда иду, с кем общаюсь" },
+      { id: "ct_me",      text: "Я сам замечаю, что контролирую её — хочу изменить" },
+      { id: "ct_money",   text: "Финансовый контроль — она или я держим деньги" },
+      { id: "ct_abuse",   text: "Есть манипуляции, газлайтинг, унижения" },
+    ]
+  },
+  decision: {
+    question: "Что тебя удерживает?",
+    options: [
+      { id: "dc_love",    text: "Люблю её, но не знаю счастлив ли я" },
+      { id: "dc_habit",   text: "Привычка, страх одиночества" },
+      { id: "dc_kids",    text: "Дети, совместное имущество, обязательства" },
+      { id: "dc_hope",    text: "Надеюсь что изменится, но уже устал ждать" },
+    ]
+  },
+};
+
+const solutions = {
+  // Breakup
+  bp_recent: {
+    title: "Ты в остром шоке — это нормально",
+    steps: [
+      "Первые 48 часов — не пиши ей ничего. Ни одного сообщения.",
+      "Шок искажает мышление. Любое твоё слово сейчас работает против тебя.",
+      "Позвони другу или выйди на улицу. Физическое движение снижает панику.",
+      "Дай себе 3 дня — потом можно трезво оценить, что произошло и есть ли смысл возвращать.",
+      "Самое важное сейчас — не совершить необратимых действий из боли.",
+    ]
+  },
+  bp_build: {
+    title: "Отношения накопили критическую массу проблем",
+    steps: [
+      "Не проси о втором шансе сразу — это отталкивает. Сначала — пауза.",
+      "Признай конкретные ошибки (не общие 'прости за всё'), назови их вслух.",
+      "Покажи делами, что ты меняешься — не словами и обещаниями.",
+      "Через 2–3 недели напиши спокойное письмо без давления: «Я понял что именно делал не так. Готов говорить, если ты хочешь.»",
+      "Если она не отвечает — это тоже ответ. Тогда работай над собой для следующего раза.",
+    ]
+  },
+  bp_silent: {
+    title: "Тишина хуже слов — но она говорит кое-что важное",
+    steps: [
+      "Молчание после отношений — это чаще всего «я боюсь твоей реакции» или «я уже приняла решение».",
+      "Напиши один раз: «Понимаю что тебе нужно время. Я здесь если захочешь поговорить.» — и не пиши больше.",
+      "Бомбардировка сообщениями подтвердит её решение уйти.",
+      "Займи себя: спорт, работа, друзья — это не «забыть», это восстановить ресурс.",
+      "Через 2 недели можешь написать снова — один раз.",
+    ]
+  },
+  bp_mutual: {
+    title: "Оба чувствовали, но молчали — это можно исправить",
+    steps: [
+      "Предложи встретиться лично, без гаджетов, на нейтральной территории.",
+      "Скажи: «Я хочу поговорить честно — что пошло не так между нами. Не чтобы обвинять, а чтобы понять.»",
+      "Слушай вдвое больше, чем говоришь. Не перебивай.",
+      "Если оба готовы — попробуйте совместно сформулировать 2–3 правила для перезапуска.",
+      "Молчание — главный убийца отношений. Говорить страшно, но это единственный выход.",
+    ]
+  },
+  // Cheating
+  ch_suspect: {
+    title: "Подозрение без доказательств — самое токсичное состояние",
+    steps: [
+      "Не устраивай обыск в телефоне — если найдёшь что-то или не найдёшь, ничего не изменится в доверии.",
+      "Задай прямой вопрос: «Я чувствую дистанцию. Что-то происходит?» — и смотри на реакцию.",
+      "Поверь интуиции, но проверяй её фактами, а не домыслами.",
+      "Поговори о своих чувствах: «Мне тревожно» — это честно и не обвинение.",
+      "Реши для себя: если окажется правдой — ты уйдёшь или останешься? Это важно знать заранее.",
+    ]
+  },
+  ch_found: {
+    title: "Она отрицает — тебя обесценивают",
+    steps: [
+      "Газлайтинг («ты всё придумал») — это отдельная проблема поверх измены.",
+      "Скажи: «Я видел конкретно это. Мне не нужно твоё согласие чтобы знать правду.»",
+      "Не кричи и не умоляй — это снижает твою ценность в её глазах.",
+      "Дай себе 24 часа тишины, чтобы принять решение холодной головой.",
+      "Уважение к себе важнее сохранения любых отношений.",
+    ]
+  },
+  ch_admit: {
+    title: "Признание — это удар. Вот как выстоять",
+    steps: [
+      "Первое: не принимай никаких решений в первые 72 часа — гормональный шторм скажет уйти или остаться в ущерб тебе.",
+      "Уточни для себя: это разовое или систематическое? Это меняет всё.",
+      "Если хочешь попробовать простить — только при условии полной прозрачности и её реальных действий.",
+      "Прощение ≠ забвение. Ты имеешь право на восстановление доверия через время.",
+      "Если внутри всё кричит «уходи» — доверься этому голосу.",
+    ]
+  },
+  ch_past: {
+    title: "Прошлая измена живёт в тебе — это нужно вылечить",
+    steps: [
+      "Ты не «простил» — ты «закрыл тему», но рана осталась. Так не работает.",
+      "Попроси её пройти с тобой через разговор: что произошло, почему, что изменилось.",
+      "Без этого разговора прошлое будет всплывать при каждой ссоре.",
+      "Ревность и контроль сейчас — это не слабость, это симптом незажившей раны.",
+      "Иногда нужна третья сторона (специалист), чтобы вместе переработать это.",
+    ]
+  },
+  // Coldness
+  co_nocontact: {
+    title: "Она уменьшила контакт — что это значит",
+    steps: [
+      "Не заваливай её сообщениями в ответ — это усиливает отдаление.",
+      "Одно простое сообщение: «Заметил что мы меньше общаемся. Всё ок?» — без давления.",
+      "Дай ей 2–3 дня. Если молчание продолжается — это уже сигнал для серьёзного разговора.",
+      "Когда встретитесь: «Мне важно понять что происходит между нами. Я готов слушать.»",
+      "Не интерпретируй молчание как отказ — но и не игнорируй его.",
+    ]
+  },
+  co_distant: {
+    title: "Рядом но далеко — синдром эмоционального разрыва",
+    steps: [
+      "Это не про тебя лично — часто это её внутреннее состояние. Спроси: «Ты в порядке? Я вижу ты где-то далеко.»",
+      "Предложи что-то новое вместе — не романтический ужин под давлением, а просто прогулка.",
+      "Убери телефоны на 1 час в день — физическое присутствие без экранов восстанавливает связь.",
+      "Если это длится больше месяца — нужен откровенный разговор об отношениях.",
+      "«Я скучаю по нам» — это мощная фраза. Просто скажи это.",
+    ]
+  },
+  co_work: {
+    title: "Усталость и стресс — реальная причина или отговорка?",
+    steps: [
+      "Первый шаг: прими что стресс реален. Не конкурируй с ним за её внимание.",
+      "Помоги с одной конкретной задачей без просьбы — это говорит больше слов.",
+      "Не говори «ты всегда устаёшь» — это обвинение. Скажи «как я могу помочь?»",
+      "Через 2–3 недели, когда она немного выдохнет, поговори об отношениях.",
+      "Если стресс — постоянная отговорка уже год, это другая проблема.",
+    ]
+  },
+  co_changed: {
+    title: "Резкая смена поведения — что-то конкретное произошло",
+    steps: [
+      "Вспомни: что случилось за 1–2 недели до изменения? Был ли разговор, событие, твой поступок?",
+      "Спроси прямо: «Я заметил что что-то изменилось после [дата/событие]. Я сделал что-то не так?»",
+      "Если она говорит «всё нормально» — это не нормально. Не принимай этот ответ.",
+      "Дай понять что ты безопасный человек для честного разговора.",
+      "Иногда люди ждут что ты сам догадаешься. Не угадывай — спрашивай.",
+    ]
+  },
+  // Conflict
+  cf_money: {
+    title: "Деньги и быт — главный разрушитель отношений",
+    steps: [
+      "Разделите финансы на бумаге: кто за что отвечает. Чёткость снимает 80% конфликтов.",
+      "Никогда не обсуждайте деньги в момент конфликта — только в спокойном состоянии.",
+      "Поговорите о ценностях: что для вас важно в жизни? Часто конфликт не о деньгах, а о разных приоритетах.",
+      "Общий бюджет с личными «деньгами свободы» для каждого — рабочая схема для многих пар.",
+      "Если никто не уступает — нужен нейтральный посредник.",
+    ]
+  },
+  cf_trust: {
+    title: "Обиды и недоверие копятся годами",
+    steps: [
+      "Старые обиды нужно проговорить — раз и с правилами: говорит один, второй только слушает.",
+      "Составьте список: «что меня ранит» — каждый для себя. Потом обменяйтесь.",
+      "Простить ≠ забыть. Можно простить и при этом выставить границу на будущее.",
+      "Недоверие без конкретных действий — это тревожность, которую нужно лечить отдельно.",
+      "Договоритесь: прошлое не тащим в новые конфликты как оружие.",
+    ]
+  },
+  cf_care: {
+    title: "Один чувствует себя брошенным — это лечится",
+    steps: [
+      "Скажи конкретно: «Мне важно когда ты...» — не «ты никогда...»",
+      "Изучи её язык любви (слова, прикосновения, время, помощь, подарки) — и говори на нём.",
+      "5 минут целенаправленного внимания в день без телефона сильнее 5 часов рядом в тишине.",
+      "Попроси её назвать 3 вещи которые тебе стоит делать чаще. Сделай их.",
+      "Дефицит внимания — это сигнал, не приговор.",
+    ]
+  },
+  cf_control: {
+    title: "Давление и скандалы разрушают за быстрее, чем измена",
+    steps: [
+      "Первое правило ссоры: «стоп» — если кто-то произносит это слово, пауза 10 минут.",
+      "Не повышай голос никогда. Тот кто кричит — проигрывает аргумент автоматически.",
+      "Разберитесь с триггерами: что именно запускает скандал? Чаще всего это не сама тема, а тон.",
+      "Договоритесь об одном правиле: критикуем поступки, не личность.",
+      "Если скандалы ежедневные — без помощи специалиста вы не разорвёте этот цикл.",
+    ]
+  },
+  // Ex
+  ex_myerror: {
+    title: "Ты облажался — честность это первый шаг",
+    steps: [
+      "Признай конкретную ошибку — не «прости за всё», а «я понял что делал X и это было неправильно».",
+      "Не проси вернуться сразу. Сначала — право на разговор.",
+      "Дай ей увидеть изменения на деле: через 3–4 недели, не через 3 дня.",
+      "Если она говорит «нет» — это не навсегда, но это сигнал: нужно больше времени и больших изменений.",
+      "Работай над собой не ради неё — ради следующей версии себя.",
+    ]
+  },
+  ex_drifted: {
+    title: "Мирное расставание — самый сложный вид тоски",
+    steps: [
+      "Напиши ей: «Привет. Думаю о нас. Не чтобы что-то требовать — просто хочу поговорить если ты не против.»",
+      "Не суди прошлое — ищи что изменилось в тебе с тех пор и есть ли смысл снова.",
+      "Встретьтесь в нейтральном месте, без давления и ожиданий.",
+      "Честно скажи что чувствуешь — без игр в «мне всё равно».",
+      "Будь готов к отказу. Тоска по человеку ≠ совместимость.",
+    ]
+  },
+  ex_somenew: {
+    title: "У неё кто-то есть — вот как действовать",
+    steps: [
+      "Главное правило: не конкурируй с новым человеком напрямую — это отталкивает.",
+      "Не исчезай полностью, но и не преследуй. Редкий, уверенный контакт.",
+      "Работай над собой так, чтобы она видела разницу — не через слова, а через твою жизнь.",
+      "Дай ей время: новые отношения часто не выдерживают первых месяцев.",
+      "Если через 3 месяца ничего не изменилось — прими и двигайся дальше. Это тоже сила.",
+    ]
+  },
+  ex_long: {
+    title: "Больше года не можешь отпустить — это уже не про неё",
+    steps: [
+      "Через год ты тоскуешь по образу, не по реальному человеку. Он изменился, ты изменился.",
+      "Задай себе вопрос: что конкретно ты хочешь вернуть? Ответ покажет что не хватает в жизни сейчас.",
+      "Заполни пустоту намеренно: новые люди, цели, среда. Природа не терпит пустоты.",
+      "Символический ритуал: напиши письмо, не отправляй. Сожги или удали.",
+      "Если не отпускает — это работа с психологом, не с ней.",
+    ]
+  },
+  // No attraction
+  na_nosex: {
+    title: "Отсутствие секса — симптом, не приговор",
+    steps: [
+      "Причины: усталость, обида, гормоны, потеря влечения, депрессия. Нужно найти конкретную.",
+      "Поговори без обвинений: «Я скучаю по нашей близости. Что мешает тебе сейчас?»",
+      "Не требуй и не обижайся — давление убивает желание полностью.",
+      "Начни с несексуального физического контакта: объятия, массаж, прикосновения без ожиданий.",
+      "Если отказы длятся больше 3 месяцев — нужен честный разговор о будущем.",
+    ]
+  },
+  na_boring: {
+    title: "Рутина убивает искру — это нормально и это можно перезапустить",
+    steps: [
+      "Введи одно новое совместное действие в неделю — не дорогое, а неожиданное.",
+      "Смени паттерн: другой маршрут, другой ресторан, другое время вставания в выходной.",
+      "Удивляй — не цветами «по расписанию», а спонтанно.",
+      "Вспомни что вас зажигало в начале и сделайте это снова — буквально.",
+      "Скука — это сигнал, что вы перестали инвестировать. Не виноватый, а задача.",
+    ]
+  },
+  na_friend: {
+    title: "Вы стали соседями — близость можно вернуть",
+    steps: [
+      "Поговори об этом прямо: «Мне кажется мы потеряли что-то между нами. Ты чувствуешь то же?»",
+      "Без этого разговора ничего не изменится — один из вас уйдёт, другой будет удивлён.",
+      "Предложи «перезапуск» — неделя без рутины, с вниманием друг к другу.",
+      "Прикосновения: обнимай её просто так, без повода и без ожиданий продолжения.",
+      "Отношения требуют обслуживания как машина. Это не романтика, это реальность.",
+    ]
+  },
+  na_looks: {
+    title: "Она говорит что ты изменился — это шанс, не оскорбление",
+    steps: [
+      "Не защищайся — спроси: «Что конкретно изменилось? Я хочу услышать.»",
+      "Часто «ты изменился» = «ты перестал стараться для меня». Это поправимо.",
+      "Начни с себя: спорт, внешний вид, энергия — не для неё, для себя.",
+      "Мужчина который работает над собой — привлекателен автоматически.",
+      "Если она говорит это постоянно и ничто не удовлетворяет — это её проблема, не твоя.",
+    ]
+  },
+  // Jealousy
+  jl_mine: {
+    title: "Твоя ревность разрушает то, что ты пытаешься защитить",
+    steps: [
+      "Ревность — это страх потери, не любовь. Знать разницу важно.",
+      "Контроль телефона, слежка — это унижение для неё и для тебя. Остановись.",
+      "Работай над источником: откуда этот страх? Это она даёт поводы или это твоя тревога?",
+      "Поговори с ней честно: «Я ревную и это мешает нам. Помоги мне понять что происходит.»",
+      "Если ревность неконтролируема — это не про неё, это про тебя. Нужна работа с психологом.",
+    ]
+  },
+  jl_hers: {
+    title: "Её ревность душит — как выстроить границы",
+    steps: [
+      "Скажи чётко: «Я тебя люблю, но такое поведение для меня неприемлемо.»",
+      "Не оправдывайся за каждый шаг — это усиливает её тревогу и убивает твоё достоинство.",
+      "Спроси: «Что конкретно я могу сделать чтобы ты чувствовала себя спокойнее?» — и выслушай.",
+      "Граница: контроль ≠ забота. Ты имеешь право на личное пространство.",
+      "Если скандалы за каждый выход — это нездоровые отношения, и менять нужно не тебя.",
+    ]
+  },
+  jl_past: {
+    title: "Ревность к прошлому — самая иррациональная и самая болезненная",
+    steps: [
+      "Прошлое нельзя изменить. Вопрос только в том — можешь ли ты принять человека с его историей.",
+      "Если не можешь — это не слабость, но нужно быть честным с собой и с ней.",
+      "Задай себе: что конкретно меня ранит в её прошлом? Страх сравнения? Страх что я «не первый»?",
+      "Поговори об этом с ней — не как обвинение, а как уязвимость: «Мне больно думать об этом.»",
+      "Ревность к прошлому — это почти всегда работа с самооценкой.",
+    ]
+  },
+  jl_mutual: {
+    title: "Оба ревнуете — это цикл и из него надо выйти",
+    steps: [
+      "Взаимная ревность — это война тревог. Оба боятся потерять, оба давят.",
+      "Введите правило: когда один говорит «мне больно», второй не защищается, а слушает.",
+      "Разберитесь с корнем: откуда этот страх у каждого? Часто — прошлый опыт.",
+      "Стройте доверие маленькими действиями, а не клятвами.",
+      "Этот цикл без помощи извне разрывается редко. Подумайте об этом.",
+    ]
+  },
+  // Control
+  ct_she: {
+    title: "Она контролирует тебя — это не любовь",
+    steps: [
+      "Назови это своими именами: контроль — это нарушение твоих границ, даже если «из любви».",
+      "Скажи спокойно: «Я люблю тебя, но мне нужно личное пространство. Это не обсуждается.»",
+      "Не оправдывайся за своё время и общение — объясняй, но не умоляй о праве.",
+      "Если контроль нарастает после разговора — это тревожный знак.",
+      "Ты имеешь право на жизнь вне отношений. Это условие, не каприз.",
+    ]
+  },
+  ct_me: {
+    title: "Ты осознал что контролируешь — это уже большой шаг",
+    steps: [
+      "Честно: контроль исходит из страха, не из заботы. Задай себе: чего ты боишься?",
+      "Прямо скажи ей: «Я замечаю что контролирую тебя. Мне жаль. Я работаю над этим.»",
+      "Каждый раз когда хочется проверить или запретить — остановись на 5 минут. Запиши что чувствуешь.",
+      "Доверие строится решением отпустить контроль, а не получением гарантий.",
+      "Это работа над собой, и она требует времени и возможно помощи специалиста.",
+    ]
+  },
+  ct_money: {
+    title: "Финансовый контроль — это скрытая власть",
+    steps: [
+      "Сначала: финансы в паре должны быть прозрачными для обоих.",
+      "Если один контролирует деньги — другой зависим. Это нездоровая динамика.",
+      "Договоритесь о структуре: общий счёт для общих расходов + личные деньги у каждого.",
+      "«Я даю деньги» ≠ право контролировать человека. Это разные вещи.",
+      "Если договориться невозможно — это фундаментальное несовпадение ценностей.",
+    ]
+  },
+  ct_abuse: {
+    title: "Манипуляции и газлайтинг — это эмоциональное насилие",
+    steps: [
+      "Назови это: если тебя регулярно заставляют сомневаться в своей реальности — это газлайтинг.",
+      "Веди дневник: записывай конкретные ситуации, слова, дату. Это якорь для твоей реальности.",
+      "Поговори с кем-то извне — другом, психологом. Изоляция — инструмент манипулятора.",
+      "Манипуляции не прекращаются сами по себе. Либо человек меняется, либо нет.",
+      "Твоя психика важнее отношений. Помни об этом.",
+    ]
+  },
+  // Decision
+  dc_love: {
+    title: "Любишь но несчастен — как принять решение",
+    steps: [
+      "Любовь — необходимое, но недостаточное условие для счастливых отношений.",
+      "Задай себе: «Если ничего не изменится через год — я готов так жить?»",
+      "Напиши два списка: что даёт тебе эта женщина и что забирает. Будь честен.",
+      "Поговори с ней о том что тебя не устраивает — конкретно и без ультиматумов.",
+      "Решение не нужно принимать сегодня. Но избегать его — это тоже решение.",
+    ]
+  },
+  dc_habit: {
+    title: "Страх одиночества — плохой советчик",
+    steps: [
+      "Одиночество временно. Годы в нелюбимых отношениях — постоянны.",
+      "Спроси себя: «Я с ней потому что хочу, или потому что боюсь без неё?»",
+      "Привычка — это не основание для продолжения. Это основание для разговора.",
+      "Одиночество после сложных отношений — это часто освобождение, а не потеря.",
+      "Начни строить жизнь независимо от этих отношений — это покажет, нужны ли они тебе.",
+    ]
+  },
+  dc_kids: {
+    title: "Дети и имущество — это важно, но не клетка",
+    steps: [
+      "Дети лучше живут в здоровой разделённой семье, чем в токсичной совместной.",
+      "Имущество решается юридически — это задача, не приговор.",
+      "Поговори с юристом о реальных вариантах — часто страхи преувеличены.",
+      "Ради детей — да. Но твоя психика тоже влияет на детей.",
+      "Не принимай решение в одиночку: есть специалисты по семейным вопросам.",
+    ]
+  },
+  dc_hope: {
+    title: "Надежда без изменений — это иллюзия",
+    steps: [
+      "Задай вопрос: что конкретно должно измениться, и что она уже сделала для этого?",
+      "Слова «я изменюсь» без действий в течение 30 дней — это не изменение.",
+      "Установи внутреннюю дату: «Если через 2 месяца ничего не изменится — я ухожу.»",
+      "Надежда — это хорошо. Но она не должна быть единственной причиной оставаться.",
+      "Ты заслуживаешь отношений где не надо ждать что тебя заметят.",
+    ]
+  },
+};
+
+// ─── STATE ────────────────────────────────────────────────────────────────────
+let state = { step: "main", topic: null };
+
+// ─── HELPERS ─────────────────────────────────────────────────────────────────
+function getTime() {
+  return new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' });
+}
+
+function scrollDown() {
+  const m = document.getElementById('messages');
+  setTimeout(() => m.scrollTop = m.scrollHeight, 50);
+}
+
+function clearChoices() {
+  document.querySelectorAll('.choices').forEach(el => el.remove());
+}
+
+function addBotBubble(html, delay = 0) {
+  return new Promise(resolve => {
+    const m = document.getElementById('messages');
+    // typing indicator
+    const t = document.createElement('div');
+    t.className = 'typing';
+    t.innerHTML = '<span></span><span></span><span></span>';
+    m.appendChild(t);
+    scrollDown();
+    setTimeout(() => {
+      t.remove();
+      const b = document.createElement('div');
+      b.className = 'bubble bot';
+      b.innerHTML = html;
+      m.appendChild(b);
+      const meta = document.createElement('div');
+      meta.className = 'bubble-meta';
+      meta.textContent = getTime();
+      m.appendChild(meta);
+      scrollDown();
+      resolve();
+    }, delay + 700);
+  });
+}
+
+function addUserBubble(text) {
+  const m = document.getElementById('messages');
+  const b = document.createElement('div');
+  b.className = 'bubble user';
+  b.textContent = text;
+  m.appendChild(b);
+  const meta = document.createElement('div');
+  meta.className = 'bubble-meta right';
+  meta.textContent = getTime();
+  m.appendChild(meta);
+  scrollDown();
+}
+
+function addChoices(options, includeEscape = true) {
+  clearChoices();
+  const m = document.getElementById('messages');
+  const div = document.createElement('div');
+  div.className = 'choices';
+  options.forEach(opt => {
+    const btn = document.createElement('button');
+    btn.className = 'choice-btn' + (opt.primary ? ' primary' : '');
+    btn.innerHTML = (opt.emoji ? opt.emoji + ' ' : '') + opt.text;
+    btn.onclick = () => opt.action();
+    div.appendChild(btn);
+  });
+  if (includeEscape) {
+    const esc = document.createElement('button');
+    esc.className = 'choice-btn escape';
+    esc.textContent = '❌ Всё не подходит — записаться на личную сессию';
+    esc.onclick = showSession;
+    div.appendChild(esc);
+  }
+  m.appendChild(div);
+  scrollDown();
+}
+
+function addSolutionBox(sol) {
+  const m = document.getElementById('messages');
+  const box = document.createElement('div');
+  box.className = 'solution-box';
+  const items = sol.steps.map(s => `<li>${s}</li>`).join('');
+  box.innerHTML = `<h3>💡 ${sol.title}</h3><ul>${items}</ul>`;
+  m.appendChild(box);
+  const meta = document.createElement('div');
+  meta.className = 'bubble-meta';
+  meta.textContent = getTime();
+  m.appendChild(meta);
+  scrollDown();
+}
+
+function showSession() {
+  clearChoices();
+  addUserBubble('Всё не подходит');
+  const m = document.getElementById('messages');
+  const card = document.createElement('div');
+  card.className = 'session-card';
+  card.innerHTML = `
+    <h3>📞 Личная сессия</h3>
+    <p>Иногда ситуация требует живого разговора. Запишитесь на личную консультацию — разберём именно вашу ситуацию и найдём выход вместе.</p>
+    <a class="phone-link" href="tel:${PHONE}">📱 ${PHONE}</a>
+  `;
+  m.appendChild(card);
+  const meta = document.createElement('div');
+  meta.className = 'bubble-meta';
+  meta.textContent = getTime();
+  m.appendChild(meta);
+
+  // restart button
+  const restart = document.createElement('button');
+  restart.className = 'restart-btn';
+  restart.textContent = '↩ Начать заново';
+  restart.onclick = () => { m.innerHTML = ''; state = { step: 'main', topic: null }; startFlow(); };
+  m.appendChild(restart);
+  scrollDown();
+}
+
+// ─── FLOW LOGIC ───────────────────────────────────────────────────────────────
+
+async function startFlow() {
+  await addBotBubble("Привет. Я здесь чтобы помочь тебе разобраться в том, что происходит в отношениях 🤝", 0);
+  await addBotBubble("Выбери, что сейчас ближе всего к твоей ситуации:", 200);
+  
+  addChoices(
+    mainTopics.map(t => ({
+      emoji: t.emoji,
+      text: t.text,
+      action: () => selectTopic(t.id, t.text)
+    })),
+    true
+  );
+}
+
+async function selectTopic(id, label) {
+  clearChoices();
+  addUserBubble(label);
+  state.topic = id;
+  state.step = 'clarify';
+
+  const c = clarify[id];
+  await addBotBubble("Понял. Давай уточним — это поможет дать тебе конкретный совет.", 0);
+  await addBotBubble(c.question, 300);
+
+  addChoices(
+    c.options.map(o => ({
+      text: o.text,
+      action: () => selectClarify(o.id, o.text)
+    })),
+    true
+  );
+}
+
+async function selectClarify(id, label) {
+  clearChoices();
+  addUserBubble(label);
+  state.step = 'solution';
+
+  const sol = solutions[id];
+  if (!sol) { showSession(); return; }
+
+  await addBotBubble("Хорошо. Вот что я рекомендую в твоей ситуации:", 0);
+
+  const m = document.getElementById('messages');
+  const t = document.createElement('div');
+  t.className = 'typing';
+  t.innerHTML = '<span></span><span></span><span></span>';
+  m.appendChild(t);
+  scrollDown();
+  setTimeout(() => {
+    t.remove();
+    addSolutionBox(sol);
+    setTimeout(showAfterSolution, 600);
+  }, 900);
+}
+
+function showAfterSolution() {
+  const m = document.getElementById('messages');
+  const div = document.createElement('div');
+  div.className = 'choices';
+
+  const restart = document.createElement('button');
+  restart.className = 'choice-btn primary';
+  restart.textContent = '🔄 Разобрать другую ситуацию';
+  restart.onclick = () => {
+    m.innerHTML = '';
+    state = { step: 'main', topic: null };
+    startFlow();
+  };
+  div.appendChild(restart);
+
+  const esc = document.createElement('button');
+  esc.className = 'choice-btn escape';
+  esc.textContent = '❌ Всё не подходит — записаться на личную сессию';
+  esc.onclick = showSession;
+  div.appendChild(esc);
+
+  m.appendChild(div);
+  scrollDown();
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+startFlow();
+</script>
+</body>
+</html>
